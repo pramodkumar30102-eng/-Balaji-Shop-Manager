@@ -4,7 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#1e3a8a" />
-  <title>Balaji Enterprises - Shop Manager v10</title>
+  <meta name="application-version" content="12.0.0" />
+  <title>Balaji Enterprises - Shop Manager v12</title>
   <style>
 :root{
   --primary:#1e3a8a;--primary-2:#2563eb;--secondary:#0d9488;--bg:#f3f4f6;--card:#fff;
@@ -69,8 +70,12 @@ th{background:#f8fafc}
 .sync-badge{font-size:12px;font-weight:800;padding:6px 9px;border-radius:999px;background:#fef3c7;color:#92400e}
 .sync-badge.online{background:#dcfce7;color:#166534}.sync-badge.syncing{background:#dbeafe;color:#1e40af}.sync-badge.offline{background:#fee2e2;color:#991b1b}
 .hidden{display:none!important}
+  @media print{body.thermal-58 #printableArea{width:58mm!important;padding:2mm!important;font-size:10px}body.thermal-80 #printableArea{width:80mm!important;padding:3mm!important;font-size:11px}}
   </style>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
 <body>
 
@@ -141,6 +146,8 @@ th{background:#f8fafc}
       <button class="tab-btn" data-tab="expenses">Expenses</button>
       <button class="tab-btn" data-tab="cashbook">Daily Cashbook</button>
       <button class="tab-btn" data-tab="partners">Partners</button>
+      <button class="tab-btn" data-tab="khata">Khata / Purchase</button>
+      <button class="tab-btn" data-tab="reports">Reports / Import</button>
       <button class="tab-btn" data-tab="backup">Backup</button>
     </nav>
 
@@ -231,7 +238,7 @@ th{background:#f8fafc}
           <h3>🎙️ Voice Billing (Hindi / English)</h3>
           <p class="voice-help">Boliye: “Customer Ramesh, item CP Plus 5MP Camera, quantity 2, rate 1500”. Pehle preview aayega; confirm karne par item bill mein add hoga.</p>
           <div class="form-grid">
-            <div><label>Voice Language</label><select id="voiceLanguage"><option value="hi-IN">Hindi (India)</option><option value="en-IN">English (India)</option></select></div>
+            <div><label>Voice Language</label><select id="voiceLanguage"><option value="hi-IN">Hindi</option><option value="en-IN">English (India)</option><option value="pa-IN">Punjabi</option><option value="gu-IN">Gujarati</option><option value="mr-IN">Marathi</option><option value="bn-IN">Bengali</option><option value="ta-IN">Tamil</option><option value="te-IN">Telugu</option><option value="ur-IN">Urdu</option></select></div>
             <div class="align-end"><button type="button" class="secondary-btn" id="voiceStartBtn" onclick="startVoiceBilling()">🎤 Start Speaking</button></div>
           </div>
           <label for="voiceTranscript">Voice text (agar mic kaam na kare to yahan type karein)</label>
@@ -527,6 +534,38 @@ th{background:#f8fafc}
         </div>
       </section>
 
+
+      <section id="khata" class="tab-content">
+        <div class="section-head"><div><h2>Customer / Supplier Khata</h2><p>Udhaar, payment aur purchase ka hisaab</p></div></div>
+        <div class="card voice-card"><h3>🎙️ Voice Khata</h3><p class="voice-help">Example: “Customer Ramesh ko 2500 udhaar” ya “Ramesh se 1000 payment mila”. Save se pehle preview check karein.</p>
+          <div class="form-grid"><div><label>Language</label><select id="khataVoiceLang"><option value="hi-IN">Hindi</option><option value="en-IN">English (India)</option><option value="pa-IN">Punjabi</option><option value="gu-IN">Gujarati</option><option value="mr-IN">Marathi</option><option value="bn-IN">Bengali</option><option value="ta-IN">Tamil</option><option value="te-IN">Telugu</option><option value="ur-IN">Urdu</option></select></div><div class="align-end"><button class="secondary-btn" onclick="startKhataVoice()">🎤 Speak</button></div></div>
+          <input id="khataVoiceText" placeholder="Voice ya text entry"><button class="ghost-btn" onclick="previewKhataVoice()">Preview Entry</button>
+          <div id="khataVoicePreview" class="voice-preview hidden"><div class="form-grid">
+            <div><label>Entry Type</label><select id="khataEntryType"><option value="customer_due">Customer Udhaar</option><option value="customer_payment">Customer Payment</option><option value="supplier_due">Supplier Purchase Due</option><option value="supplier_payment">Supplier Payment</option><option value="expense">Expense</option></select></div>
+            <div><label>Party / Description</label><input id="khataParty"></div><div><label>Amount ₹</label><input id="khataAmount" type="number" min="0.01"></div><div><label>Note</label><input id="khataNote"></div><div><label>Mode</label><select id="khataMode"><option>Cash</option><option>UPI</option><option>Bank</option></select></div>
+          </div><div class="voice-actions"><button class="action-btn" onclick="saveKhataEntry()">Confirm & Save</button><button class="ghost-btn" onclick="document.getElementById('khataVoicePreview').classList.add('hidden')">Cancel</button></div></div><div id="khataVoiceStatus" class="voice-status"></div>
+        </div>
+        <div class="card"><h3>Manual Khata Entry</h3><div class="form-grid">
+          <div><label>Type</label><select id="manualKhataType"><option value="customer_due">Customer Udhaar</option><option value="customer_payment">Customer Payment Received</option><option value="supplier_due">Supplier Purchase Due</option><option value="supplier_payment">Supplier Payment</option></select></div>
+          <div><label>Party *</label><input id="manualKhataParty"></div><div><label>Amount ₹ *</label><input id="manualKhataAmount" type="number" min="0.01"></div>
+          <div><label>Mode</label><select id="manualKhataMode"><option>Cash</option><option>UPI</option><option>Bank</option></select></div><div><label>Note</label><input id="manualKhataNote"></div><div class="align-end"><button class="action-btn" onclick="saveManualKhata()">Save Entry</button></div>
+        </div></div>
+        <div class="stats-grid two"><article class="stat-card"><span>Customer Udhaar</span><strong id="customerKhataTotal">₹0</strong></article><article class="stat-card"><span>Supplier Payable</span><strong id="supplierKhataTotal">₹0</strong></article></div>
+        <div class="card"><h3>Party Ledger</h3><input id="khataSearch" oninput="renderKhata()" placeholder="Search party"><div class="table-wrap"><table><thead><tr><th>Date</th><th>Party</th><th>Type</th><th>Note</th><th>Mode</th><th>Amount</th></tr></thead><tbody id="khataList"></tbody></table></div></div>
+        <div class="card"><h3>Purchase / Stock In</h3><div class="form-grid">
+          <div><label>Supplier *</label><input id="purchaseSupplier"></div><div><label>Inventory Item *</label><select id="purchaseItem"></select></div><div><label>Quantity *</label><input id="purchaseQty" type="number" min="0.01" step="0.01"></div><div><label>Purchase Rate ₹ *</label><input id="purchaseRate" type="number" min="0" step="0.01"></div><div><label>Paid Now ₹</label><input id="purchasePaid" type="number" min="0" value="0"></div><div><label>Mode</label><select id="purchaseMode"><option>Cash</option><option>UPI</option><option>Bank</option></select></div><div class="align-end"><button class="action-btn" onclick="savePurchase()">Save Purchase & Update Stock</button></div>
+        </div><small>Stock quantity aur supplier balance automatically update honge.</small></div>
+      </section>
+      <section id="reports" class="tab-content">
+        <div class="section-head"><div><h2>Reports, OCR & Import</h2><p>Imported data pehle preview hoga; automatic posting nahi hogi</p></div></div>
+        <div class="card"><h3>Business Reports</h3><div class="form-grid"><div><label>From</label><input type="date" id="reportFrom"></div><div><label>To</label><input type="date" id="reportTo"></div><div class="align-end"><button class="action-btn" onclick="generateBusinessReport()">Generate</button></div><div class="align-end"><button class="secondary-btn" onclick="exportBusinessCsv()">Export CSV</button></div></div><div id="businessReportOutput" class="voice-preview">Date range select karein.</div></div>
+        <div class="card"><h3>📷 Hindi / English Bill & Handwriting OCR</h3><p class="voice-help">Printed bill aur handwritten parchi dono try kar sakte hain. Handwriting recognition experimental hai; result ko save karne se pehle zaroor check karein.</p><div class="form-grid"><div><label>OCR Language</label><select id="ocrLang"><option value="hin+eng">Hindi + English</option><option value="eng">English</option><option value="hin">Hindi</option></select></div><div><label>Reading Mode</label><select id="ocrMode"><option value="printed">Printed bill</option><option value="handwriting">Handwriting (experimental)</option></select></div></div><input id="ocrImageFile" type="file" accept="image/*" capture="environment"><button class="secondary-btn" onclick="runBillOcr()">Read Photo / Handwriting</button><textarea id="ocrResult" rows="7" placeholder="OCR text yahan aayega; edit karke copy karein"></textarea><small id="ocrStatus" class="muted"></small></div>
+        <div class="card"><h3>Khatabook PDF Import</h3><p class="voice-help">PDF text extract hoga. Scanned PDF ke liye OCR alag se karna hoga.</p><input id="khataPdfFile" type="file" accept="application/pdf"><button class="secondary-btn" onclick="readKhataPdf()">Read PDF</button><textarea id="khataPdfText" rows="7" placeholder="Extracted PDF text"></textarea><small id="pdfImportStatus" class="muted"></small></div>
+        <div class="card"><h3>WhatsApp / UPI / Thermal Print</h3><div class="form-grid">
+          <div><label>WhatsApp Number (91...)</label><input id="sharePhone" placeholder="91XXXXXXXXXX"></div><div><label>UPI ID</label><input id="shopUpiId" placeholder="name@upi"></div><div><label>Payee Name</label><input id="shopUpiName" placeholder="Balaji Enterprises"></div><div><label>Thermal Paper</label><select id="thermalWidth"><option value="58">58 mm</option><option value="80">80 mm</option><option value="A4">A4</option></select></div><div class="align-end"><button class="secondary-btn" onclick="saveShareSettings()">Save Settings</button></div></div>
+          <button class="ghost-btn" onclick="generateUpiQr()">Generate UPI QR</button><div id="upiQr" style="margin-top:12px"></div><small class="muted">QR payment intent hai; app payment ko verify nahi karta.</small></div>
+      </section>
+
       <section id="backup" class="tab-content">
         <div class="section-head"><div><h2>Backup & Restore</h2><p>Phone change ya app reinstall se pehle backup export karein</p></div></div>
         <div class="card">
@@ -593,7 +632,7 @@ const defaultDb = {
   documents: [],
   expenses: [],
   cashbookEntries: [],
-  partnerEntries: []
+  partnerEntries: [], khataEntries: [], purchases: [], shareSettings: {upiId:"", upiName:"", thermalWidth:"58"}
 };
 
 let db = loadDb();
@@ -622,7 +661,10 @@ function loadDb(){
       documents: Array.isArray(parsed.documents) ? parsed.documents : [],
       expenses: Array.isArray(parsed.expenses) ? parsed.expenses : [],
       cashbookEntries: Array.isArray(parsed.cashbookEntries) ? parsed.cashbookEntries : [],
-      partnerEntries: Array.isArray(parsed.partnerEntries) ? parsed.partnerEntries : []
+      partnerEntries: Array.isArray(parsed.partnerEntries) ? parsed.partnerEntries : [],
+      khataEntries: Array.isArray(parsed.khataEntries) ? parsed.khataEntries : [],
+      purchases: Array.isArray(parsed.purchases) ? parsed.purchases : [],
+      shareSettings: {...clone(defaultDb).shareSettings, ...(parsed.shareSettings||{})}
     };
   }catch(e){
     console.error(e);
@@ -1241,7 +1283,7 @@ function renderDocuments(){
       <td class="${Number(d.due)>0?"low":""}">${money(d.due)}</td>
       <td class="no-print">
         <div class="row-actions">
-          <button class="mini-btn mini-primary" onclick="printDocument('${d.id}')">Print</button>
+          <button class="mini-btn mini-primary" onclick="printDocument('${d.id}')">Print</button>${d.type==="Invoice" ? `<button class="mini-btn mini-success" onclick="shareInvoiceWhatsApp('${d.id}')">WhatsApp</button>` : ""}
           ${d.type==="Invoice" && Number(d.due)>0 ? `<button class="mini-btn mini-warn" onclick="collectDuePayment('${d.id}')">Collect Due</button>` : ""}
           ${d.type==="Invoice" ? `<button class="mini-btn" onclick="sendBillToWarranty('${d.id}')" title="Add Serial/Warranty">+Warranty</button>` : ""}
           ${d.type==="Quotation" ? `<button class="mini-btn mini-success" onclick="convertQuotation('${d.id}')">Convert</button>` : ""}
@@ -1253,6 +1295,8 @@ function renderDocuments(){
 }
 
 function printDocument(id){
+  document.body.classList.remove("thermal-58","thermal-80","thermal-A4");
+  document.body.classList.add("thermal-"+(db.shareSettings?.thermalWidth||"58"));
   const d = db.documents.find(x => x.id === id);
   if(!d) return;
 
@@ -1498,7 +1542,7 @@ function importBackup(event){
   reader.onload = () => {
     try{
       const data = JSON.parse(reader.result);
-      const arrayKeys = ["stock","serialRecords","serviceJobs","amcReminders","documents","expenses","cashbookEntries","partnerEntries"];
+      const arrayKeys = ["stock","serialRecords","serviceJobs","amcReminders","documents","expenses","cashbookEntries","partnerEntries","khataEntries","purchases"];
       if(!data || typeof data !== "object" || !data.settings || !data.counters || arrayKeys.some(k => data[k] !== undefined && !Array.isArray(data[k])) || !Array.isArray(data.stock) || !Array.isArray(data.documents)){
         throw new Error("Invalid backup structure");
       }
@@ -1520,7 +1564,10 @@ function importBackup(event){
         documents:Array.isArray(data.documents)?data.documents:[],
         expenses:Array.isArray(data.expenses)?data.expenses:[],
         cashbookEntries:Array.isArray(data.cashbookEntries)?data.cashbookEntries:[],
-        partnerEntries:Array.isArray(data.partnerEntries)?data.partnerEntries:[]
+        partnerEntries:Array.isArray(data.partnerEntries)?data.partnerEntries:[],
+        khataEntries:Array.isArray(data.khataEntries)?data.khataEntries:[],
+        purchases:Array.isArray(data.purchases)?data.purchases:[],
+        shareSettings:{...clone(defaultDb).shareSettings,...(data.shareSettings||{})}
       };
       saveDb();
       alert("Backup restore ho gaya. Restore se pehle ka safety backup bhi download kiya gaya.");
@@ -1625,6 +1672,41 @@ function completeAmcService(id){
 }
 function deleteAmcReminder(id){if(!confirm("Ye AMC reminder delete karein?"))return;db.amcReminders=(db.amcReminders||[]).filter(r=>r.id!==id);saveDb();}
 
+
+// ===== Added Khata, Purchase, Reports and Import tools =====
+function addKhataRecord(type,party,amount,note="",mode="Cash"){db.khataEntries=db.khataEntries||[];db.khataEntries.unshift({id:uid("khata"),type,party:party.trim(),amount:round2(amount),note,mode,date:today(),createdAt:new Date().toISOString()});}
+function saveManualKhata(){const type=document.getElementById("manualKhataType").value,party=document.getElementById("manualKhataParty").value.trim(),amount=round2(document.getElementById("manualKhataAmount").value),mode=document.getElementById("manualKhataMode").value,note=document.getElementById("manualKhataNote").value.trim();if(!party||amount<=0)return alert("Party aur valid amount bharein.");addKhataRecord(type,party,amount,note,mode);["manualKhataParty","manualKhataAmount","manualKhataNote"].forEach(id=>document.getElementById(id).value="");saveDb();}
+function renderKhata(){const body=document.getElementById("khataList");if(!body)return;const q=(document.getElementById("khataSearch")?.value||"").toLowerCase().trim(),a=db.khataEntries||[];const cust=a.filter(x=>x.type==="customer_due").reduce((n,x)=>n+x.amount,0)-a.filter(x=>x.type==="customer_payment").reduce((n,x)=>n+x.amount,0)+db.documents.filter(x=>x.type==="Invoice").reduce((n,x)=>n+Number(x.due||0),0);const supp=a.filter(x=>x.type==="supplier_due").reduce((n,x)=>n+x.amount,0)-a.filter(x=>x.type==="supplier_payment").reduce((n,x)=>n+x.amount,0);document.getElementById("customerKhataTotal").textContent=money(Math.max(0,cust));document.getElementById("supplierKhataTotal").textContent=money(Math.max(0,supp));const labels={customer_due:"Customer Udhaar",customer_payment:"Customer Payment",supplier_due:"Supplier Purchase",supplier_payment:"Supplier Payment"};const rows=a.filter(x=>[x.party,x.note,x.type].join(" ").toLowerCase().includes(q)).map(x=>`<tr><td>${esc(x.date)}</td><td>${esc(x.party)}</td><td>${labels[x.type]||esc(x.type)}</td><td>${esc(x.note||"—")}</td><td>${esc(x.mode||"—")}</td><td>${money(x.amount)}</td></tr>`);
+const invoiceRows=db.documents.filter(x=>x.type==="Invoice"&&Number(x.due||0)>0&&[x.customer,x.number].join(" ").toLowerCase().includes(q)).map(x=>`<tr><td>${esc(x.date)}</td><td>${esc(x.customer)}</td><td>Invoice Outstanding</td><td>${esc(x.number)}</td><td>—</td><td>${money(x.due)}</td></tr>`);
+body.innerHTML=rows.concat(invoiceRows).join("")||`<tr><td colspan="6">Koi ledger entry nahi.</td></tr>`;}
+function startKhataVoice(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition,st=document.getElementById("khataVoiceStatus");if(!SR){st.textContent="Is Android WebView/browser mein Speech Recognition API available nahi. Text entry use karein; native APK speech plugin alag se integrate aur test karna hoga.";return;}const r=new SR();r.lang=document.getElementById("khataVoiceLang").value;r.interimResults=false;r.maxAlternatives=3;r.onstart=()=>st.textContent="Listening… boliye.";r.onresult=e=>{document.getElementById("khataVoiceText").value=e.results[0][0].transcript;previewKhataVoice();};r.onerror=e=>st.textContent="Mic error: "+e.error+". Mic permission aur internet check karein, ya text type karein.";r.onend=()=>{if(st.textContent==="Listening… boliye.")st.textContent="Voice input band hua; dobara try karein.";};try{r.start();}catch(e){st.textContent="Mic start nahi hua: "+e.message;}}
+function previewKhataVoice(){let t=document.getElementById("khataVoiceText").value.trim();const map={"०":"0","१":"1","२":"2","३":"3","४":"4","५":"5","६":"6","७":"7","८":"8","९":"9"};t=t.replace(/[०-९]/g,c=>map[c]);if(!t)return;const m=t.match(/\d+(?:\.\d+)?/);let type=/supplier.*payment|सप्लायर.*भुगतान/i.test(t)?"supplier_payment":/supplier|purchase|खरीद|माल आया/i.test(t)?"supplier_due":/expense|kharcha|खर्च/i.test(t)?"expense":/payment|jama|mila|प्राप्त|मिला/i.test(t)?"customer_payment":"customer_due";document.getElementById("khataEntryType").value=type;document.getElementById("khataParty").value=t.replace(/\d+(?:\.\d+)?/g," ").replace(/customer|supplier|grahak|ग्राहक|सप्लायर|को|से|उधार|payment|मिला|खर्च|खरीद/gi," ").trim();document.getElementById("khataAmount").value=m?m[0]:"";document.getElementById("khataNote").value=t;document.getElementById("khataVoicePreview").classList.remove("hidden");document.getElementById("khataVoiceStatus").textContent="Preview check karein; party, type aur amount sahi karein.";}
+function saveKhataEntry(){const type=document.getElementById("khataEntryType").value,party=document.getElementById("khataParty").value.trim(),amount=round2(document.getElementById("khataAmount").value),note=document.getElementById("khataNote").value.trim(),mode=document.getElementById("khataMode").value;if(!party||amount<=0)return alert("Party aur amount sahi bharein.");if(type==="expense")db.expenses.push({id:uid("exp"),date:today(),createdAt:new Date().toISOString(),category:"Other",desc:note||party,amount});else addKhataRecord(type,party,amount,note,mode);document.getElementById("khataVoicePreview").classList.add("hidden");document.getElementById("khataVoiceText").value="";saveDb();}
+function renderPurchaseSelect(){const el=document.getElementById("purchaseItem");if(!el)return;const old=el.value;el.innerHTML='<option value="">Select item</option>'+db.stock.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join("");if(db.stock.some(x=>x.id===old))el.value=old;}
+function savePurchase(){const supplier=document.getElementById("purchaseSupplier").value.trim(),id=document.getElementById("purchaseItem").value,qty=round3(document.getElementById("purchaseQty").value),rate=round2(document.getElementById("purchaseRate").value),paid=round2(document.getElementById("purchasePaid").value),mode=document.getElementById("purchaseMode").value,item=db.stock.find(x=>x.id===id);if(!supplier||!item||qty<=0||rate<0||paid<0||paid>qty*rate)return alert("Purchase details sahi bharein.");const total=round2(qty*rate),due=round2(total-paid),old=Number(item.qty||0);item.cost=round2((old*Number(item.cost||0)+qty*rate)/(old+qty));item.qty=round3(old+qty);db.purchases=db.purchases||[];db.purchases.unshift({id:uid("pur"),date:today(),supplier,itemId:id,itemName:item.name,qty,rate,total,paid,due,mode});if(total)addKhataRecord("supplier_due",supplier,total,"Purchase: "+item.name,"Credit");if(paid)addKhataRecord("supplier_payment",supplier,paid,"Purchase payment: "+item.name,mode);["purchaseSupplier","purchaseQty","purchaseRate"].forEach(x=>document.getElementById(x).value="");document.getElementById("purchasePaid").value="0";saveDb();alert("Purchase save aur stock update ho gaya.");}
+function generateBusinessReport(){const f=document.getElementById("reportFrom").value,t=document.getElementById("reportTo").value,iso=d=>{const p=(d||"").split("/");return p.length===3?p[2]+"-"+p[1].padStart(2,"0")+"-"+p[0].padStart(2,"0"):d;},ok=x=>(!f||iso(x.date)>=f)&&(!t||iso(x.date)<=t),docs=db.documents.filter(x=>x.type==="Invoice"&&ok(x)),sales=docs.reduce((n,x)=>n+Number(x.total||0),0),received=docs.reduce((n,x)=>n+Number(x.amountReceived||0),0),expenses=db.expenses.filter(ok).reduce((n,x)=>n+Number(x.amount||0),0),purchases=(db.purchases||[]).filter(ok).reduce((n,x)=>n+Number(x.total||0),0);document.getElementById("businessReportOutput").innerHTML=`Invoices: ${docs.length}<br>Sales: ${money(sales)}<br>Received: ${money(received)}<br>Outstanding: ${money(sales-received)}<br>Expenses: ${money(expenses)}<br>Purchases: ${money(purchases)}<br><small>Management summary only; statutory tax report nahi.</small>`;}
+function exportBusinessCsv(){const rows=[["Date","Type","Party/Description","Amount","Status"]];db.documents.forEach(x=>rows.push([x.date,x.type,x.customer,x.total,x.paymentStatus]));db.expenses.forEach(x=>rows.push([x.date,"Expense",x.desc,x.amount,"Paid"]));(db.purchases||[]).forEach(x=>rows.push([x.date,"Purchase",x.supplier+" - "+x.itemName,x.total,x.due?"Due":"Paid"]));(db.khataEntries||[]).forEach(x=>rows.push([x.date,x.type,x.party,x.amount,x.mode]));const csv=rows.map(r=>r.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n"),u=URL.createObjectURL(new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"})),a=document.createElement("a");a.href=u;a.download="Balaji-Enterprises-Report.csv";a.click();URL.revokeObjectURL(u);}
+async function runBillOcr(){
+  const f=document.getElementById("ocrImageFile").files?.[0];if(!f)return alert("Bill ya handwritten parchi ki photo select karein.");
+  const st=document.getElementById("ocrStatus"),lang=document.getElementById("ocrLang").value,mode=document.getElementById("ocrMode").value;
+  st.textContent="Image prepare ho rahi hai…";
+  try{
+    if(!window.Tesseract)throw Error("OCR library load nahi hui. Internet connection check karein.");
+    // Upscale and increase contrast to help small/low-contrast writing. This is preprocessing, not a handwriting-specific AI model.
+    const img=await new Promise((resolve,reject)=>{const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{URL.revokeObjectURL(u);resolve(im)};im.onerror=()=>{URL.revokeObjectURL(u);reject(Error("Image open nahi hui."))};im.src=u;});
+    const scale=Math.min(3,Math.max(1.5,2200/Math.max(img.width,img.height))),canvas=document.createElement("canvas");canvas.width=Math.round(img.width*scale);canvas.height=Math.round(img.height*scale);
+    const ctx=canvas.getContext("2d");ctx.drawImage(img,0,0,canvas.width,canvas.height);const data=ctx.getImageData(0,0,canvas.width,canvas.height),d=data.data;
+    for(let i=0;i<d.length;i+=4){const y=.299*d[i]+.587*d[i+1]+.114*d[i+2];const v=mode==="handwriting"?(y<175?0:255):Math.max(0,Math.min(255,(y-128)*1.45+128));d[i]=d[i+1]=d[i+2]=v;}
+    ctx.putImageData(data,0,0);st.textContent="OCR model load ho raha hai… Hindi + English mein thoda samay lag sakta hai.";
+    const worker=await Tesseract.createWorker(lang,1,{logger:m=>{if(m.status)st.textContent=m.status+" "+Math.round((m.progress||0)*100)+"%";}});
+    try{await worker.setParameters({tessedit_pageseg_mode:mode==="handwriting"?Tesseract.PSM.SPARSE_TEXT:Tesseract.PSM.AUTO});const r=await worker.recognize(canvas);document.getElementById("ocrResult").value=r.data.text||"";st.textContent=mode==="handwriting"?"OCR attempt complete. Handwriting model nahi hai, isliye galtiyan ho sakti hain—har naam/amount verify karein. Auto-save nahi hua.":"OCR complete. Hindi/English text aur amount verify karein; auto-save nahi hua.";}finally{await worker.terminate();}
+  }catch(e){st.textContent="OCR error: "+(e.message||e);}
+}
+async function readKhataPdf(){const f=document.getElementById("khataPdfFile").files?.[0];if(!f)return alert("PDF select karein.");const st=document.getElementById("pdfImportStatus");st.textContent="PDF read ho raha hai…";try{if(!window.pdfjsLib)throw Error("PDF.js load nahi hui; internet check karein.");pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";const pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;let out="";for(let n=1;n<=pdf.numPages;n++){const pg=await pdf.getPage(n),c=await pg.getTextContent();out+="\n--- Page "+n+" ---\n"+c.items.map(x=>x.str).join(" ");}document.getElementById("khataPdfText").value=out;st.textContent="Text extract ho gaya. Review karke manually enter karein; PDF records auto-post nahi hue.";}catch(e){st.textContent="PDF error: "+e.message+" Scanned PDF par OCR chahiye.";}}
+function saveShareSettings(){db.shareSettings=db.shareSettings||{};db.shareSettings.upiId=document.getElementById("shopUpiId").value.trim();db.shareSettings.upiName=document.getElementById("shopUpiName").value.trim();db.shareSettings.thermalWidth=document.getElementById("thermalWidth").value;saveDb();alert("Settings saved.");}
+function generateUpiQr(){const id=document.getElementById("shopUpiId").value.trim()||db.shareSettings?.upiId||"",name=document.getElementById("shopUpiName").value.trim()||db.settings.shopName;if(!id)return alert("UPI ID bharein.");const box=document.getElementById("upiQr");box.innerHTML="";if(!window.QRCode)return box.textContent="QR library load nahi hui; internet check karein.";new QRCode(box,{text:`upi://pay?pa=${encodeURIComponent(id)}&pn=${encodeURIComponent(name)}&cu=INR`,width:180,height:180});}
+function shareInvoiceWhatsApp(id){const d=db.documents.find(x=>x.id===id);if(!d)return;const phone=(document.getElementById("sharePhone")?.value||prompt("WhatsApp number with country code (91...)","")||"").replace(/\D/g,"");if(!phone)return;const msg=`${db.settings.shopName}\nBill: ${d.number}\nCustomer: ${d.customer}\nTotal: ${money(d.total)}\nReceived: ${money(d.amountReceived||0)}\nDue: ${money(d.due||0)}`;window.open("https://wa.me/"+phone+"?text="+encodeURIComponent(msg),"_blank");}
+
 function renderAll(){
   document.getElementById("shopTitle").textContent = db.settings.shopName;
   renderStock();
@@ -1636,6 +1718,11 @@ function renderAll(){
   renderExpenses();
   renderCashbook();
   renderPartners();
+  renderKhata();
+  renderPurchaseSelect();
+  if(document.getElementById("shopUpiId")) document.getElementById("shopUpiId").value=db.shareSettings?.upiId||"";
+  if(document.getElementById("shopUpiName")) document.getElementById("shopUpiName").value=db.shareSettings?.upiName||"";
+  if(document.getElementById("thermalWidth")) document.getElementById("thermalWidth").value=db.shareSettings?.thermalWidth||"58";
   renderDashboard();
 }
 

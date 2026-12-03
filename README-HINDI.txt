@@ -1,18 +1,18 @@
-BALAJI ENTERPRISES SHOP MANAGER – APK BUILD PROJECT
+BALAJI ENTERPRISES - SHOP MANAGER v12
 
-Is project me protected v10 HTML aur GitHub Actions ke through APK banane ka automatic workflow diya gaya hai.
+Included:
+- index.html and www/index.html (same v12 app)
+- Capacitor configuration and package.json
+- GitHub Actions workflow to build a debug APK
 
-APK build (Android SDK apne PC par install kiye bina GitHub Actions se):
-1. ZIP extract karein.
-2. GitHub par login karein aur naya repository banayein.
-3. Extract kiye project ke sab files (hidden .github folder samet) repository me upload karein.
-4. Repository ke Actions tab me "Build Balaji Shop Manager APK" workflow kholein.
-5. Run workflow par click karein (ya main branch par files push hone par workflow automatic chalega).
-6. Build successful hone par workflow run kholein, Artifacts me "Balaji-Shop-Manager-debug-apk" download karein.
+IMPORTANT:
+1. This ZIP is a complete replacement project layout. Do not upload the outer folder as a nested folder inside the existing repository.
+2. In the existing GitHub repository, replace root index.html, package.json, capacitor.config.json and .github/workflows/build-apk.yml with these files. Ensure www/index.html is also present.
+3. Commit changes to main, then open Actions and run Android APK Build.
+4. Download the APK from the successful workflow run's Artifacts section.
 
-Is project ke workflow ko GitHub ke hosted runner par Node, Java aur Android build setup milta hai; isliye local Android SDK ki zaroorat nahi.
-
-NOTES:
-- APK build abhi run/verify nahi hua.
-- Debug APK signing key alag hogi; existing v2.5 APK ko update karne ke liye purani signing key chahiye. Key na hone par app uninstall/reinstall karna pad sakta hai (data backup pehle lein).
-- HTML app ka full Android runtime test abhi nahi hua.
+App notes:
+- Existing modules from the supplied v10-based source are preserved.
+- Voice Khata offers Hindi, English (India), Punjabi, Gujarati, Marathi, Bengali, Tamil, Telugu and Urdu speech-recognition choices; actual microphone recognition depends on browser/WebView/device support and permissions.
+- Hindi/English OCR uses Tesseract. Handwriting mode is experimental and is not a dedicated handwriting-recognition model; always verify extracted names and amounts. OCR does not auto-save entries.
+- This workflow creates a debug APK, not a Play Store-signed release APK.

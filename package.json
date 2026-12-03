@@ -1,8 +1,8 @@
 {
   "name": "balaji-enterprises-shop-manager",
-  "version": "10.0.0",
+  "version": "12.0.0",
   "private": true,
-  "description": "Balaji Enterprises Shop Manager Android wrapper",
+  "description": "Balaji Enterprises Shop Manager v12 Android wrapper",
   "scripts": {
     "android:add": "cap add android",
     "android:sync": "cap sync android",
